@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CropSight — AI Yield Intelligence</title>
+  <meta name="description" content="Machine learning crop yield prediction platform using historical agricultural data and TensorFlow.js neural networks."/>
+  <link rel="stylesheet" href="style.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- ── Top Navigation Bar ────────────────────────────────────────────── -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="sidebar-logo">
+        <span class="logo-icon">🌾</span>
+        <div>
+          <div class="logo-title">CropSight</div>
+          <div class="logo-sub">AI Yield Intelligence</div>
+        </div>
+      </div>
+
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <button class="nav-link active" data-page="dashboard" onclick="navigate('dashboard')">
+          <span class="nav-icon">📊</span> Dashboard
+        </button>
+        <button class="nav-link" data-page="explorer" onclick="navigate('explorer')">
+          <span class="nav-icon">🔍</span> Data Explorer
+        </button>
+        <button class="nav-link" data-page="trainer" onclick="navigate('trainer')">
+          <span class="nav-icon">🧠</span> Model Trainer
+        </button>
+        <button class="nav-link" data-page="predictor" onclick="navigate('predictor')">
+          <span class="nav-icon">🎯</span> Yield Predictor
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-pill">
+          <span class="model-status-dot"></span>
+          <span class="model-status-text">Model: Not trained</span>
+        </div>
+        <span class="dataset-meta">6 crops · 5 regions · 10 yrs</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Main Content ──────────────────────────────────────────────────── -->
+  <main class="main-content">
+
+    <!-- ════ DASHBOARD ════════════════════════════════════════════════════ -->
+    <div id="page-dashboard" class="page fade-in">
+      <div class="page-header hero-banner">
+        <div>
+          <span class="eyebrow-tag">Smart Farming Analytics</span>
+          <h1 class="page-title">Agricultural Dashboard</h1>
+          <p class="page-sub">Overview of historical crop performance across regions &amp; years (2014–2023)</p>
+        </div>
+        <button class="btn btn-primary" onclick="navigate('predictor')">🎯 Open Predictor</button>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-card fade-in-1">
+          <div class="metric-top">
+            <div class="metric-label">Overall Avg Yield</div>
+            <span class="metric-icon">📈</span>
+          </div>
+          <div class="metric-value" id="m-avg">—</div>
+          <div class="metric-sub">kg / hectare</div>
+        </div>
+
+        <div class="metric-card accent-amber fade-in-2">
+          <div class="metric-top">
+            <div class="metric-label">Best Performing Crop</div>
+            <span class="metric-icon">🌽</span>
+          </div>
+          <div class="metric-value" id="m-crop" style="font-size:1.55rem">—</div>
+          <div class="metric-sub" id="m-crop-val">—</div>
+        </div>
+
+        <div class="metric-card fade-in-3">
+          <div class="metric-top">
+            <div class="metric-label">Top Region</div>
+            <span class="metric-icon">📍</span>
+          </div>
+          <div class="metric-value" id="m-region" style="font-size:1.55rem">—</div>
+          <div class="metric-sub">Highest average yield</div>
+        </div>
+
+        <div class="metric-card accent-sky fade-in-4">
+          <div class="metric-top">
+            <div class="metric-label">Total Records</div>
+            <span class="metric-icon">🗃️</span>
+          </div>
+          <div class="metric-value" id="m-records">—</div>
+          <div class="metric-sub">Training data points</div>
+        </div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="card">
+          <div class="chart-title">📈 Yield Trend 2014–2023</div>
+          <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="chart-title">🌍 Yield by Region</div>
+          <div class="chart-wrap"><canvas id="regionChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="charts-grid charts-grid-even mt-2">
+        <div class="card">
+          <div class="chart-title">🌱 Average Yield by Crop</div>
+          <div class="chart-wrap"><canvas id="cropChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="chart-title">💧 Rainfall vs Yield Correlation</div>
+          <div class="chart-wrap"><canvas id="scatterChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ DATA EXPLORER ════════════════════════════════════════════════ -->
+    <div id="page-explorer" class="page hidden fade-in">
+      <div class="page-header flex justify-between items-center" style="flex-wrap:wrap;gap:1rem">
+        <div>
+          <span class="eyebrow-tag">Historical Archive</span>
+          <h1 class="page-title">Data Explorer</h1>
+          <p class="page-sub">Browse, filter, sort and export historical crop records</p>
+        </div>
+        <button class="btn btn-primary" onclick="exportCSV()">⬇️ Export CSV</button>
+      </div>
+
+      <div class="card mb-2 filter-card">
+        <div class="flex gap-2" style="flex-wrap:wrap;align-items:flex-end">
+          <div class="form-group" style="min-width:160px;flex:1">
+            <label class="form-label">Crop</label>
+            <select class="form-control" id="f-crop" onchange="filterCrop=this.value;applyFilters()">
+              <option>All</option>
+              <option>Wheat</option><option>Maize</option><option>Rice</option>
+              <option>Soybean</option><option>Cotton</option><option>Barley</option>
+            </select>
+          </div>
+          <div class="form-group" style="min-width:160px;flex:1">
+            <label class="form-label">Region</label>
+            <select class="form-control" id="f-region" onchange="filterRegion=this.value;applyFilters()">
+              <option>All</option>
+              <option>North</option><option>South</option><option>East</option>
+              <option>West</option><option>Central</option>
+            </select>
+          </div>
+          <div class="form-group" style="min-width:140px;flex:1">
+            <label class="form-label">Year</label>
+            <select class="form-control" id="f-year" onchange="filterYear=this.value;applyFilters()">
+              <option>All</option>
+              <option>2014</option><option>2015</option><option>2016</option><option>2017</option>
+              <option>2018</option><option>2019</option><option>2020</option><option>2021</option>
+              <option>2022</option><option>2023</option>
+            </select>
+          </div>
+          <button class="btn btn-ghost" onclick="filterCrop='All';filterRegion='All';filterYear='All';document.getElementById('f-crop').value='All';document.getElementById('f-region').value='All';document.getElementById('f-year').value='All';applyFilters()">↺ Reset Filters</button>
+        </div>
+      </div>
+
+      <p class="text-sm text-muted mb-1" id="data-count"></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th onclick="sortCol='year';sortDir*=-1;sortTable()">Year ↕</th>
+              <th onclick="sortCol='crop';sortDir*=-1;sortTable()">Crop ↕</th>
+              <th onclick="sortCol='region';sortDir*=-1;sortTable()">Region ↕</th>
+              <th onclick="sortCol='rainfall_mm';sortDir*=-1;sortTable()">Rainfall (mm) ↕</th>
+              <th onclick="sortCol='temperature_c';sortDir*=-1;sortTable()">Temp (°C) ↕</th>
+              <th onclick="sortCol='soil_ph';sortDir*=-1;sortTable()">pH ↕</th>
+              <th onclick="sortCol='fertilizer_kg_ha';sortDir*=-1;sortTable()">Fert. ↕</th>
+              <th onclick="sortCol='pesticide_kg_ha';sortDir*=-1;sortTable()">Pest. ↕</th>
+              <th onclick="sortCol='growing_days';sortDir*=-1;sortTable()">Days ↕</th>
+              <th onclick="sortCol='yield_kg_ha';sortDir*=-1;sortTable()">Yield (kg/ha) ↕</th>
+            </tr>
+          </thead>
+          <tbody id="data-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ════ MODEL TRAINER ════════════════════════════════════════════════ -->
+    <div id="page-trainer" class="page hidden fade-in">
+      <div class="page-header">
+        <span class="eyebrow-tag">In-Browser Neural Network</span>
+        <h1 class="page-title">Model Trainer</h1>
+        <p class="page-sub">Train a Multi-Layer Perceptron on historical data using TensorFlow.js</p>
+      </div>
+
+      <div class="train-layout">
+        <!-- Left: Controls -->
+        <div style="display:flex;flex-direction:column;gap:1rem">
+          <div class="card">
+            <div class="chart-title">🏗️ Model Architecture</div>
+            <div class="arch-list">
+              <div class="arch-row"><span>Input Layer</span><strong>6 features</strong></div>
+              <div class="arch-row"><span>Hidden 1</span><span>Dense(128, ReLU) + Dropout(0.1)</span></div>
+              <div class="arch-row"><span>Hidden 2</span><span>Dense(64, ReLU) + Dropout(0.1)</span></div>
+              <div class="arch-row"><span>Hidden 3</span><span>Dense(32, ReLU)</span></div>
+              <div class="arch-row"><span>Output Layer</span><strong>yield (kg/ha)</strong></div>
+            </div>
+            <div class="section-sep"></div>
+            <div class="spec-chips">
+              <span class="spec-chip">Adam (lr=0.001)</span>
+              <span class="spec-chip">Loss: MSE</span>
+              <span class="spec-chip">Epochs: 100</span>
+              <span class="spec-chip">Batch: 64</span>
+              <span class="spec-chip">Split: 80/20</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="chart-title">📋 Features Used</div>
+            <div class="features-grid">
+              <span>💧 Rainfall (mm)</span><span>🌡️ Temperature (°C)</span>
+              <span>🧪 Soil pH</span><span>🌿 Fertilizer (kg/ha)</span>
+              <span>🛡️ Pesticide (kg/ha)</span><span>📅 Growing Days</span>
+            </div>
+          </div>
+
+          <div class="info-note">
+            ℹ️ Training runs locally in your browser via TensorFlow.js. No data leaves your device.
+          </div>
+          <p style="font-size:0.85rem;color:var(--text-secondary);font-weight:500" id="train-status">⏳ No model trained yet.</p>
+          <button class="btn btn-primary w-full" id="btn-train" onclick="startTraining()" style="justify-content:center;padding:0.9rem">
+            🚀 Train Neural Network
+          </button>
+        </div>
+
+        <!-- Right: Progress + Charts -->
+        <div style="display:flex;flex-direction:column;gap:1rem">
+          <div class="card hidden" id="train-progress-wrap">
+            <div class="flex justify-between items-center mb-1">
+              <div class="chart-title" style="margin:0">Training Progress</div>
+              <span style="font-size:0.8rem;font-weight:700;color:var(--accent)" id="train-epoch-label">Epoch 0/100</span>
+            </div>
+            <div class="progress-bar-wrap mb-2">
+              <div class="progress-bar-fill" id="train-pbar" style="width:0%"></div>
+            </div>
+            <div class="epoch-log" id="train-log"></div>
+          </div>
+
+          <div class="card">
+            <div class="chart-title">📉 Training Loss Curve</div>
+            <div class="chart-wrap"><canvas id="lossChart"></canvas></div>
+          </div>
+
+          <div class="hidden" id="train-results">
+            <div class="metrics-row">
+              <div class="mini-metric">
+                <div class="mini-metric-label">MAE</div>
+                <div class="mini-metric-value" id="res-mae">—</div>
+              </div>
+              <div class="mini-metric">
+                <div class="mini-metric-label">RMSE</div>
+                <div class="mini-metric-value" id="res-rmse">—</div>
+              </div>
+              <div class="mini-metric">
+                <div class="mini-metric-label">R² Score</div>
+                <div class="mini-metric-value" id="res-r2">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ PREDICTOR ════════════════════════════════════════════════════ -->
+    <div id="page-predictor" class="page hidden fade-in">
+      <div class="page-header">
+        <span class="eyebrow-tag">Interactive Simulator</span>
+        <h1 class="page-title">Yield Predictor</h1>
+        <p class="page-sub">Adjust environmental and agricultural inputs to forecast crop yield</p>
+      </div>
+
+      <div class="predictor-grid">
+        <!-- Inputs -->
+        <div style="display:flex;flex-direction:column;gap:1rem">
+          <div class="card">
+            <div class="chart-title">🌱 Field Conditions</div>
+            <div style="display:flex;flex-direction:column;gap:1.15rem;margin-top:0.5rem">
+
+              <div class="form-group">
+                <div class="flex justify-between items-center">
+                  <label class="form-label">💧 Rainfall (mm)</label>
+                  <span class="range-val" id="v-rain">800</span>
+                </div>
+                <div class="range-wrap">
+                  <input type="range" id="s-rain" min="200" max="1800" value="800" step="10"/>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <div class="flex justify-between items-center">
+                  <label class="form-label">🌡️ Avg Temperature (°C)</label>
+                  <span class="range-val" id="v-temp">22</span>
+                </div>
+                <div class="range-wrap">
+                  <input type="range" id="s-temp" min="10" max="38" value="22" step="0.5"/>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <div class="flex justify-between items-center">
+                  <label class="form-label">🧪 Soil pH</label>
+                  <span class="range-val" id="v-ph">6.5</span>
+                </div>
+                <div class="range-wrap">
+                  <input type="range" id="s-ph" min="5.0" max="8.5" value="6.5" step="0.1"/>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <div class="flex justify-between items-center">
+                  <label class="form-label">🌿 Fertilizer (kg/ha)</label>
+                  <span class="range-val" id="v-fert">160</span>
+                </div>
+                <div class="range-wrap">
+                  <input type="range" id="s-fert" min="50" max="300" value="160" step="5"/>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <div class="flex justify-between items-center">
+                  <label class="form-label">🛡️ Pesticide (kg/ha)</label>
+                  <span class="range-val" id="v-pest">8</span>
+                </div>
+                <div class="range-wrap">
+                  <input type="range" id="s-pest" min="1" max="20" value="8" step="0.5"/>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <div class="flex justify-between items-center">
+                  <label class="form-label">📅 Growing Days</label>
+                  <span class="range-val" id="v-days">120</span>
+                </div>
+                <div class="range-wrap">
+                  <input type="range" id="s-days" min="60" max="180" value="120" step="1"/>
+                </div>
+              </div>
+            </div>
+
+            <div class="section-sep"></div>
+            <button class="btn btn-primary w-full" onclick="runPrediction()" style="justify-content:center;padding:0.9rem">
+              🎯 Predict Yield
+            </button>
+          </div>
+
+          <div class="info-note">
+            ℹ️ Train the model first on the <strong>Model Trainer</strong> page for predictions to work.
+          </div>
+        </div>
+
+        <!-- Output -->
+        <div>
+          <div id="pred-out">
+            <div class="card empty-pred-card">
+              <div class="empty-pred-icon">🌾</div>
+              <h3 style="font-family:'Outfit',sans-serif;margin-bottom:0.4rem;color:var(--text-primary)">Ready to Forecast</h3>
+              <div style="color:var(--text-secondary);font-size:0.9rem">
+                Adjust the field condition sliders on the left and click
+                <strong style="color:var(--accent)">Predict Yield</strong> to generate an AI estimate and historical matches.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="data.js"></script>
+<script src="ml.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
