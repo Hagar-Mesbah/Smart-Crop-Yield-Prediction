@@ -1,0 +1,122 @@
+Smart Crop Yield ServiceHub: HTTP evidence
+Generated 2026-12-14T17:54:07.952Z by scripts/http-evidence.js against the running server.
+
+(server already running from J1)
+
+# Sign in as farmer
+> POST /api/auth/login
+> {"username":"farmer","password":"<hidden>"}
+< 200 OK
+< {
+<   "token": "e722daa0…",
+<   "expires_at": "2026-12-15T01:54:07.987Z",
+<   "user": {
+<     "id": 1,
+<     "username": "farmer",
+<     "display_name": "Demo Farmer",
+<     "role": "farmer"
+<   }
+< }
+
+# J2: valid submission is saved with an ID and Pending Review
+> POST /api/predictions
+> Authorization: Bearer <e722daa0…>
+> {"crop":"Maize","rainfall_mm":800,"temperature_c":28,"soil_ph":6.5,"fertilizer_kg_ha":300,"pesticide_kg_ha":20,"growing_days":179,"estimated_yield_kg_ha":5420}
+< 201 Created
+< {
+<   "id": 1,
+<   "farmer_id": 1,
+<   "crop": "Maize",
+<   "rainfall_mm": 800,
+<   "temperature_c": 28,
+<   "soil_ph": 6.5,
+<   "fertilizer_kg_ha": 300,
+<   "pesticide_kg_ha": 20,
+<   "growing_days": 179,
+<   "estimated_yield_kg_ha": 5420,
+<   "status": "Pending Review",
+<   "review_note": null,
+<   "reviewed_by": null,
+<   "reviewed_at": null,
+<   "created_at": "2026-12-14T17:54:07.990Z",
+<   "farmer_name": "Demo Farmer",
+<   "reviewer_name": null
+< }
+
+# J2 negative: negative rainfall rejected by the server
+> POST /api/predictions
+> Authorization: Bearer <e722daa0…>
+> {"crop":"Maize","rainfall_mm":-50,"temperature_c":28,"soil_ph":6.5,"fertilizer_kg_ha":300,"pesticide_kg_ha":20,"growing_days":179,"estimated_yield_kg_ha":5420}
+< 400 Bad Request
+< {
+<   "error": "Validation failed.",
+<   "details": {
+<     "rainfall_mm": "Rainfall (mm) must be between 200 and 1800."
+<   }
+< }
+
+# J2 negative: non-numeric pH and missing growing days
+> POST /api/predictions
+> Authorization: Bearer <e722daa0…>
+> {"crop":"Maize","rainfall_mm":800,"temperature_c":28,"soil_ph":"acidic","fertilizer_kg_ha":300,"pesticide_kg_ha":20,"estimated_yield_kg_ha":5420}
+< 400 Bad Request
+< {
+<   "error": "Validation failed.",
+<   "details": {
+<     "soil_ph": "Soil pH must be a number.",
+<     "growing_days": "Growing days is required."
+<   }
+< }
+
+# J2 negative: not signed in
+> POST /api/predictions
+> {"crop":"Maize","rainfall_mm":800,"temperature_c":28,"soil_ph":6.5,"fertilizer_kg_ha":300,"pesticide_kg_ha":20,"growing_days":179,"estimated_yield_kg_ha":5420}
+< 401 Unauthorized
+< {
+<   "error": "Sign in is required."
+< }
+
+### Server stopped (pid 1006 exited). All in-memory state is gone.
+
+
+### Server started: node server/server.js (pid 1017), SQLite file evidence.db
+
+
+# Sign in as farmer
+> POST /api/auth/login
+> {"username":"farmer","password":"<hidden>"}
+< 200 OK
+< {
+<   "token": "965e130e…",
+<   "expires_at": "2026-12-15T01:54:08.111Z",
+<   "user": {
+<     "id": 1,
+<     "username": "farmer",
+<     "display_name": "Demo Farmer",
+<     "role": "farmer"
+<   }
+< }
+
+# J2: the same request read back after the restart
+> GET /api/predictions/1
+> Authorization: Bearer <965e130e…>
+< 200 OK
+< {
+<   "id": 1,
+<   "farmer_id": 1,
+<   "crop": "Maize",
+<   "rainfall_mm": 800,
+<   "temperature_c": 28,
+<   "soil_ph": 6.5,
+<   "fertilizer_kg_ha": 300,
+<   "pesticide_kg_ha": 20,
+<   "growing_days": 179,
+<   "estimated_yield_kg_ha": 5420,
+<   "status": "Pending Review",
+<   "review_note": null,
+<   "reviewed_by": null,
+<   "reviewed_at": null,
+<   "created_at": "2026-12-14T17:54:07.990Z",
+<   "farmer_name": "Demo Farmer",
+<   "reviewer_name": null
+< }

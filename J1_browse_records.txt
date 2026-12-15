@@ -1,0 +1,152 @@
+Smart Crop Yield ServiceHub: HTTP evidence
+Generated 2026-12-14T17:54:07.720Z by scripts/http-evidence.js against the running server.
+
+
+### Server started: node server/server.js (pid 1006), SQLite file evidence.db
+
+
+# J1: no filter (first 3 of all rows)
+> GET /api/records?limit=3
+< 200 OK
+< {
+<   "filters": {},
+<   "total": 3804,
+<   "count": 3,
+<   "limit": 3,
+<   "offset": 0,
+<   "records": [
+<     {
+<       "id": 371,
+<       "year": 2014,
+<       "crop": "Barley",
+<       "region": "Central",
+<       "rainfall_mm": 1017,
+<       "temperature_c": 14.1,
+<       "soil_ph": 8,
+<       "fertilizer_kg_ha": 296,
+<       "pesticide_kg_ha": 17.8,
+<       "growing_days": 171,
+<       "yield_kg_ha": 2543
+<     },
+<     {
+<       "id": 372,
+<       "year": 2014,
+<       "crop": "Barley",
+<       "region": "Central",
+<       "rainfall_mm": 1156,
+<       "temperature_c": 12.4,
+<       "soil_ph": 7.9,
+<       "fertilizer_kg_ha": 224,
+<       "pesticide_kg_ha": 15.7,
+<       "growing_days": 67,
+<       "yield_kg_ha": 1041
+<     },
+<     "… 1 more rows"
+<   ]
+< }
+
+# J1: filter by crop
+> GET /api/records?crop=Rice&limit=5000
+< 200 OK
+< {
+<   "filters": {
+<     "crop": "Rice"
+<   },
+<   "total": 621,
+<   "count": 621,
+<   "limit": 5000,
+<   "offset": 0,
+<   "records": [
+<     {
+<       "id": 178,
+<       "year": 2014,
+<       "crop": "Rice",
+<       "region": "Central",
+<       "rainfall_mm": 957,
+<       "temperature_c": 27.1,
+<       "soil_ph": 7.6,
+<       "fertilizer_kg_ha": 279,
+<       "pesticide_kg_ha": 13.1,
+<       "growing_days": 82,
+<       "yield_kg_ha": 3000
+<     },
+<     {
+<       "id": 179,
+<       "year": 2014,
+<       "crop": "Rice",
+<       "region": "Central",
+<       "rainfall_mm": 1124,
+<       "temperature_c": 10.2,
+<       "soil_ph": 6.9,
+<       "fertilizer_kg_ha": 262,
+<       "pesticide_kg_ha": 13,
+<       "growing_days": 128,
+<       "yield_kg_ha": 2255
+<     },
+<     "… 619 more rows"
+<   ]
+< }
+
+# J1: changed result after adding region and year filters
+> GET /api/records?crop=Rice&region=North&year=2020&limit=5000
+< 200 OK
+< {
+<   "filters": {
+<     "crop": "Rice",
+<     "region": "North",
+<     "year": 2020
+<   },
+<   "total": 11,
+<   "count": 11,
+<   "limit": 5000,
+<   "offset": 0,
+<   "records": [
+<     {
+<       "id": 2403,
+<       "year": 2020,
+<       "crop": "Rice",
+<       "region": "North",
+<       "rainfall_mm": 1465,
+<       "temperature_c": 29.3,
+<       "soil_ph": 7.3,
+<       "fertilizer_kg_ha": 279,
+<       "pesticide_kg_ha": 8.3,
+<       "growing_days": 138,
+<       "yield_kg_ha": 4892
+<     },
+<     {
+<       "id": 2404,
+<       "year": 2020,
+<       "crop": "Rice",
+<       "region": "North",
+<       "rainfall_mm": 1751,
+<       "temperature_c": 28.3,
+<       "soil_ph": 7.9,
+<       "fertilizer_kg_ha": 264,
+<       "pesticide_kg_ha": 3,
+<       "growing_days": 113,
+<       "yield_kg_ha": 3506
+<     },
+<     "… 9 more rows"
+<   ]
+< }
+
+# J1 negative: unknown crop is rejected
+> GET /api/records?crop=Banana
+< 400 Bad Request
+< {
+<   "error": "Invalid filter.",
+<   "details": {
+<     "crop": "Unknown crop. Use one of: Wheat, Maize, Rice, Soybean, Cotton, Barley."
+<   }
+< }
+
+# J1 negative: year outside the dataset
+> GET /api/records?year=1999
+< 400 Bad Request
+< {
+<   "error": "Invalid filter.",
+<   "details": {
+<     "year": "Year must be a whole number from 2014 to 2023."
+<   }
+< }

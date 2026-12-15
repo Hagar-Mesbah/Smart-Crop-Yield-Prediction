@@ -1,0 +1,189 @@
+Smart Crop Yield ServiceHub: HTTP evidence
+Generated 2026-12-14T17:54:08.117Z by scripts/http-evidence.js against the running server.
+
+(server still running from J2)
+
+# Sign in as farmer
+> POST /api/auth/login
+> {"username":"farmer","password":"<hidden>"}
+< 200 OK
+< {
+<   "token": "27289613…",
+<   "expires_at": "2026-12-15T01:54:08.149Z",
+<   "user": {
+<     "id": 1,
+<     "username": "farmer",
+<     "display_name": "Demo Farmer",
+<     "role": "farmer"
+<   }
+< }
+
+# Sign in as consultant
+> POST /api/auth/login
+> {"username":"consultant","password":"<hidden>"}
+< 200 OK
+< {
+<   "token": "fe04dedc…",
+<   "expires_at": "2026-12-15T01:54:08.178Z",
+<   "user": {
+<     "id": 3,
+<     "username": "consultant",
+<     "display_name": "Agri Consultant",
+<     "role": "consultant"
+<   }
+< }
+
+# J3: consultant opens the Pending Review queue
+> GET /api/predictions?status=Pending%20Review
+> Authorization: Bearer <fe04dedc…>
+< 200 OK
+< {
+<   "count": 1,
+<   "predictions": [
+<     {
+<       "id": 1,
+<       "farmer_id": 1,
+<       "crop": "Maize",
+<       "rainfall_mm": 800,
+<       "temperature_c": 28,
+<       "soil_ph": 6.5,
+<       "fertilizer_kg_ha": 300,
+<       "pesticide_kg_ha": 20,
+<       "growing_days": 179,
+<       "estimated_yield_kg_ha": 5420,
+<       "status": "Pending Review",
+<       "review_note": null,
+<       "reviewed_by": null,
+<       "reviewed_at": null,
+<       "created_at": "2026-12-14T17:54:07.990Z",
+<       "farmer_name": "Demo Farmer",
+<       "reviewer_name": null
+<     }
+<   ]
+< }
+
+# J3: consultant reads the request
+> GET /api/predictions/1
+> Authorization: Bearer <fe04dedc…>
+< 200 OK
+< {
+<   "id": 1,
+<   "farmer_id": 1,
+<   "crop": "Maize",
+<   "rainfall_mm": 800,
+<   "temperature_c": 28,
+<   "soil_ph": 6.5,
+<   "fertilizer_kg_ha": 300,
+<   "pesticide_kg_ha": 20,
+<   "growing_days": 179,
+<   "estimated_yield_kg_ha": 5420,
+<   "status": "Pending Review",
+<   "review_note": null,
+<   "reviewed_by": null,
+<   "reviewed_at": null,
+<   "created_at": "2026-12-14T17:54:07.990Z",
+<   "farmer_name": "Demo Farmer",
+<   "reviewer_name": null
+< }
+
+# J3 security: farmer tries the consultant-only update → 403
+> PATCH /api/predictions/1/review
+> Authorization: Bearer <27289613…>
+> {"status":"Approved","note":"I approve my own request"}
+< 403 Forbidden
+< {
+<   "error": "Only a consultant account can do this."
+< }
+
+# J3 security: no sign-in → 401
+> PATCH /api/predictions/1/review
+> {"status":"Approved","note":"x"}
+< 401 Unauthorized
+< {
+<   "error": "Sign in is required."
+< }
+
+# J3 negative: invalid status and empty note → 400
+> PATCH /api/predictions/1/review
+> Authorization: Bearer <fe04dedc…>
+> {"status":"Done","note":""}
+< 400 Bad Request
+< {
+<   "error": "Validation failed.",
+<   "details": {
+<     "status": "Status must be one of: Approved, Needs Revision, Rejected.",
+<     "note": "A review note is required."
+<   }
+< }
+
+# J3: consultant saves a review
+> PATCH /api/predictions/1/review
+> Authorization: Bearer <fe04dedc…>
+> {"status":"Needs Revision","note":"Fertilizer of 300 kg/ha is at the top of the range; please confirm the rate."}
+< 200 OK
+< {
+<   "id": 1,
+<   "farmer_id": 1,
+<   "crop": "Maize",
+<   "rainfall_mm": 800,
+<   "temperature_c": 28,
+<   "soil_ph": 6.5,
+<   "fertilizer_kg_ha": 300,
+<   "pesticide_kg_ha": 20,
+<   "growing_days": 179,
+<   "estimated_yield_kg_ha": 5420,
+<   "status": "Needs Revision",
+<   "review_note": "Fertilizer of 300 kg/ha is at the top of the range; please confirm the rate.",
+<   "reviewed_by": 3,
+<   "reviewed_at": "2026-12-14T17:54:08.189Z",
+<   "created_at": "2026-12-14T17:54:07.990Z",
+<   "farmer_name": "Demo Farmer",
+<   "reviewer_name": "Agri Consultant"
+< }
+
+# J3: the farmer now sees the updated status and note
+> GET /api/predictions/1
+> Authorization: Bearer <27289613…>
+< 200 OK
+< {
+<   "id": 1,
+<   "farmer_id": 1,
+<   "crop": "Maize",
+<   "rainfall_mm": 800,
+<   "temperature_c": 28,
+<   "soil_ph": 6.5,
+<   "fertilizer_kg_ha": 300,
+<   "pesticide_kg_ha": 20,
+<   "growing_days": 179,
+<   "estimated_yield_kg_ha": 5420,
+<   "status": "Needs Revision",
+<   "review_note": "Fertilizer of 300 kg/ha is at the top of the range; please confirm the rate.",
+<   "reviewed_by": 3,
+<   "reviewed_at": "2026-12-14T17:54:08.189Z",
+<   "created_at": "2026-12-14T17:54:07.990Z",
+<   "farmer_name": "Demo Farmer",
+<   "reviewer_name": "Agri Consultant"
+< }
+
+# Business rule: a reviewed request cannot be withdrawn → 409
+> DELETE /api/predictions/1
+> Authorization: Bearer <27289613…>
+< 409 Conflict
+< {
+<   "error": "A request that has already been reviewed cannot be withdrawn."
+< }
+
+### Server stopped (pid 1017 exited). All in-memory state is gone.
+
+
+# Stored SQLite row (read directly from the database file after the server stopped)
+sqlite> SELECT id, crop, estimated_yield_kg_ha, status, review_note, reviewed_by, reviewed_at FROM prediction_requests WHERE id = 1;
+{
+  "id": 1,
+  "crop": "Maize",
+  "estimated_yield_kg_ha": 5420,
+  "status": "Needs Revision",
+  "review_note": "Fertilizer of 300 kg/ha is at the top of the range; please confirm the rate.",
+  "reviewed_by": 3,
+  "reviewed_at": "2026-12-14T17:54:08.189Z"
+}

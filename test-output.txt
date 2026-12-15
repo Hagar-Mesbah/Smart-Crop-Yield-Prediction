@@ -1,0 +1,66 @@
+Smart Crop Yield ServiceHub: automated test run
+Date: 2026-12-14T17:58:07Z   Node: v22.23.5   Command: npm test
+
+
+> smart-crop-yield-servicehub@1.0.0 test
+> node --test --test-reporter=spec
+
+▶ business rules
+  ✔ rule: every new request starts as Pending Review, whatever status the client sends (5.800503ms)
+  ✔ rule: a consultant cannot set a request back to Pending Review (24.641769ms)
+  ✔ rule: the owner can withdraw (DELETE) a request only while it is Pending Review (17.011701ms)
+  ✔ rule: nobody else can withdraw a farmer's request (4.446425ms)
+  ✔ rule: farmers only list their own requests; consultants list all (3.148066ms)
+✔ business rules (355.585694ms)
+▶ security controls
+  ✔ wrong password → 401, and passwords are stored hashed, never in plain text (35.530779ms)
+  ✔ session tokens are stored only as SHA-256 hashes (31.209443ms)
+  ✔ repeated failed logins are rate limited (429) (149.436392ms)
+  ✔ logout revokes the token (32.262062ms)
+  ✔ security headers are set and X-Powered-By is hidden (1.518103ms)
+  ✔ oversized bodies are refused with 413 (32.92025ms)
+  ✔ unknown API routes return a JSON 404 (1.838117ms)
+✔ security controls (394.868408ms)
+▶ J2 POST /api/predictions
+  ✔ positive: valid scenario is saved with an ID and Pending Review status (4.42256ms)
+  ✔ positive: numeric strings are accepted and stored as numbers (3.310849ms)
+  ✔ negative: missing field → 400, clear error, nothing saved (15.588418ms)
+  ✔ negative: non-numeric value → 400, nothing saved (8.747391ms)
+  ✔ negative: negative rainfall → 400 (outside supported range) (2.262168ms)
+  ✔ negative: every range boundary is enforced (13.164792ms)
+  ✔ negative: unknown crop, missing estimate and non-object body are rejected (5.712871ms)
+  ✔ negative: malformed JSON gets a controlled 400 (7.076349ms)
+  ✔ negative: submitting without signing in → 401; a consultant cannot submit → 403 (3.125342ms)
+✔ J2 POST /api/predictions (293.063688ms)
+✔ J2 persistence: a saved request is still there after a server restart (185.589971ms)
+▶ J1 GET /api/records
+  ✔ positive: seeds the 3,804 synthetic records and returns them (44.441489ms)
+  ✔ positive: crop + region + year filter returns only matching rows, and matches SQLite (6.547555ms)
+  ✔ positive: changing a filter changes the result (6.58541ms)
+  ✔ positive: "All" means no filter (2.626975ms)
+  ✔ negative: unknown crop is rejected with 400 (2.323263ms)
+  ✔ negative: non-numeric and out-of-range years are rejected with 400 (3.09907ms)
+  ✔ negative: limit outside 1..5000 is rejected (4.196787ms)
+  ✔ security: SQL injection text in a filter is rejected and the table is intact (1.980244ms)
+  ✔ stats endpoint summarises the stored data (3.344236ms)
+✔ J1 GET /api/records (199.071261ms)
+▶ J3 consultant review
+  ✔ positive: consultant reads the saved request (2.947093ms)
+  ✔ positive: consultant sees it in the Pending Review queue (2.994393ms)
+  ✔ security: a farmer (not consultant) gets 403 on PATCH and the record does not change (2.631316ms)
+  ✔ security: no token → 401; forged token → 401 (6.716948ms)
+  ✔ security: another farmer cannot read someone else's request (403) (2.983958ms)
+  ✔ negative: invalid status or empty note → 400 and no change (5.004377ms)
+  ✔ negative: unknown or malformed ID → 404 / 400 (3.320953ms)
+  ✔ positive: consultant PATCH updates the stored status and note (1.854448ms)
+  ✔ positive: the farmer then sees the updated review (1.426991ms)
+  ✔ security: HTML in a note is stored as plain text and returned as JSON (UI escapes it) (3.864822ms)
+✔ J3 consultant review (350.298418ms)
+ℹ tests 46
+ℹ suites 0
+ℹ pass 46
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 845.083073
